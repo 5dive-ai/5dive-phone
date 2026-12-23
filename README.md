@@ -4,7 +4,7 @@
   <img src="docs/hero.webp" width="640" alt="A scrappy robot on a sofa, using a phone">
 </p>
 
-**A spare Android phone for your AI agents.** They read the screen, tap and type in any Android
+**A spare Android phone for your AI employees.** They read the screen, tap and type in any Android
 app, and ask you before they pay.
 
 Works with any agent 5dive runs: Claude Code, Codex and more. Free and open source.
