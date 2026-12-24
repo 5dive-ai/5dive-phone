@@ -5,6 +5,11 @@ One plugin, one repo, one changelog. The 0.1.0 entry was carried over from
 
 ## Unreleased
 
+- **Android app, early preview (source only, not released).** `phone/app` is an app that connects a
+  phone with one code and one switch, without Tailscale or developer mode; `phone/lib/relay.py` and
+  `appadb.py` are its server half. Nothing changes for a phone connected today's way: the app way runs
+  only after someone builds the app and starts `5dive phone app serve`. How: `phone/app/README.md`.
+
 ## 0.3.0 — routines: shown once, repeated with no AI (DIVE-9347)
 
 - `act --record=<name>` keeps a run's steps as a routine: each control by name (`button/Share`),

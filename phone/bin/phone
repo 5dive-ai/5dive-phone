@@ -41,6 +41,14 @@ UI="$SELF_DIR/../lib/ui.py"
 STATE_DIR="${STATE_DIR:-/var/lib/5dive}"
 HOME_DIR="${FIVEDIVE_PHONE_HOME:-${HOME:-/tmp}/.5dive/phone}"
 ADB="${FIVEDIVE_PHONE_ADB:-adb}"
+# THE SECOND ROAD (early preview, not in --help: see app/README.md). Only a phone
+# paired through the 5dive Phone app is kept as "app:phone"; without one, nothing
+# here runs. lib/appadb.py answers the same adb calls through the app,
+# so everything below, the owner's policy and the log included, is unchanged.
+APP=0
+if [[ -z "${FIVEDIVE_PHONE_ADB:-}" && -r "$HOME_DIR/device" && "$(head -1 "$HOME_DIR/device")" == app:* ]]; then
+  APP=1; ADB="$SELF_DIR/../lib/appadb.py"
+fi
 ADB_TIMEOUT="${FIVEDIVE_PHONE_ADB_TIMEOUT:-25}"
 APPROVAL_TTL=1800
 APPROVAL_KINDS="pay publish send delete"
@@ -128,6 +136,14 @@ _ensure_connected() {
   _need_adb; _load_device
   local st; st="$(_state)"
   [[ "$st" == device ]] && return 0
+  if (( APP )); then
+    case "$st" in
+      stopped) die "$E_UNAVAILABLE" "your owner pressed Stop on the phone. Do not work around it. Ask them: \"You stopped me on the phone. Open 5dive Phone and tap Start again when you want me to go on.\"" ;;
+      norelay) die "$E_UNAVAILABLE" "the phone link is not running on this server (5dive phone app serve)" ;;
+    esac
+    local i; for i in 1 2 3 4 5 6 7 8; do sleep 1; [[ "$(_state)" == device ]] && { note "the phone is back"; return 0; }; done
+    die "$E_UNAVAILABLE" "the phone does not answer. Ask your owner: \"Is the spare phone on, charging and online?\" It comes back by itself, then run your command again."
+  fi
   _adb_raw connect "$DEV" >/dev/null 2>&1; sleep 1
   st="$(_state)"
   [[ "$st" == device ]] && { note "reconnected to $DEV"; return 0; }
@@ -408,6 +424,20 @@ cmd_connect() {
   printf 'connected: %s, Android %s, at %s\n' "${model:-phone}" "${rel:-?}" "$DEV"
 }
 
+# The app road's setup (early preview): `serve` is the link the phone connects out to,
+# `link` is the one-time address the 5dive app shows as a code to scan.
+cmd_app() {
+  local sub="${1:-}"; shift || true
+  have python3 || die "$E_UNAVAILABLE" "python3 is missing on this server"
+  _init_home
+  case "$sub" in
+    serve) exec python3 "$SELF_DIR/../lib/relay.py" serve "$HOME_DIR" "$@" ;;
+    link) local l; l="$(python3 "$SELF_DIR/../lib/relay.py" link "$HOME_DIR")" || exit "$E_UNAVAILABLE"
+          printf '%s\n' "$l"; if [[ -t 1 ]] && have qrencode; then qrencode -t ANSIUTF8 "$l"; fi ;;
+    *) die "$E_USAGE" "usage: 5dive phone app link | serve --port=<n> --url=https://phone.<your address> --apk=<file>" ;;
+  esac
+}
+
 cmd_status() {
   _need_adb
   if ! { [[ -n "$DEV" ]] || [[ -r "$(_device_file)" ]]; }; then
@@ -466,6 +496,11 @@ cmd_log() {
 }
 
 cmd_disconnect() {
+  # A phone paired through the app holds a key: it must stop working, not just be forgotten here.
+  if [[ -e "$HOME_DIR/app.json" ]]; then
+    python3 "$SELF_DIR/../lib/relay.py" forget "$HOME_DIR" || die 1 "the phone's key still works: try again"
+    (( APP )) && { rm -f -- "$(_device_file)"; echo "forgot the phone: its key no longer works"; return 0; }
+  fi
   _need_adb
   [[ -r "$(_device_file)" ]] && { _load_device; _adb_raw disconnect "$DEV" >/dev/null 2>&1; rm -f -- "$(_device_file)"; printf 'forgot %s\n' "$DEV"; return 0; }
   echo "no phone connected on this seat"
@@ -488,6 +523,7 @@ _keycode() {
 _plain_text() { local LC_ALL=C; [[ "$1" =~ ^[\ -~]*$ && "$1" != *%s* ]]; }  # a literal %s would type a space
 _type_text() {
   local t="$1" chunk q
+  if (( APP )); then _adb shell 5dive-type "$(printf '%s' "$t" | base64 -w0)" >/dev/null 2>&1; return; fi
   _plain_text "$t" || { _paste_text "$t"; return; }
   while [[ -n "$t" ]]; do
     chunk="${t:0:80}"; t="${t:80}"
@@ -973,6 +1009,7 @@ case "$verb" in
   setup) cmd_setup "$@" ;;
   connect) cmd_connect "$@" ;;
   status) cmd_status "$@" ;;
+  app) cmd_app "$@" ;;
   apps) cmd_apps "$@" ;;
   snapshot) cmd_snapshot "$@" ;;
   act) cmd_act "$@" ;;

@@ -106,6 +106,18 @@ handles websites. The phone is for apps.
 - **Some apps refuse to run** with developer mode on, banking apps most of all. Some ban
   automated taps: check an app's terms before you hand it over.
 
+## Android app, early preview
+
+We are building an app that replaces the steps above. The owner scans a code, installs it and turns
+on one switch: no Tailscale, no developer mode, and it comes back by itself after a restart. A sign
+on the screen shows when your AI employee is using the phone, with a Stop button on it.
+
+**It is not released yet.** You can build it from source and try it, but Google may block the install,
+because the app does not come from its store. Until it is released, connect your phone with the steps
+above.
+
+How to build and try it: [`phone/app/README.md`](phone/app/README.md).
+
 ## More
 
 - What the agent runs: [`phone/README.md`](phone/README.md)
