@@ -18,6 +18,9 @@ ok()  { pass=$((pass+1)); printf 'ok   %s\n' "$1"; }
 bad() { fail=$((fail+1)); printf 'FAIL %s\n' "$1"; [[ -n "${2:-}" ]] && printf '     %s\n' "$2" | head -20; return 0; }
 check() { local name="$1"; shift; if "$@"; then ok "$name"; else bad "$name"; fi; }
 
+# The Android app's server half has its own suite, run beside this one and counted at the end.
+python3 "$ROOT/tests/phone_app_unit.py" > "$T/app.out" 2>&1 & app_pid=$!
+
 export FIVEDIVE_PHONE_ADB="$FIX/fake-adb" FAKE_ADB_UI="$FIX/chat.xml" FAKE_ADB_LOG="$T/input.log" FAKE_ADB_CALLS="$T/calls.log"
 export FIVEDIVE_PHONE_HOME="$T/home" FIVEDIVE_PHONE_APPROVAL_DIR="$T/approvals" FIVEDIVE_PHONE_APPROVAL_POLICY="$T/policy.json"
 export FIVEDIVE_PHONE_GRANT_UID="$(id -u)" FIVEDIVE_PHONE_STEP_GAP=0 FIVEDIVE_PHONE_OPEN_WAIT=0 FIVEDIVE_PHONE_TCPIP_WAIT=0
@@ -334,6 +337,11 @@ out="$("$PHONE" act --steps='[{"op":"wait","ms":1}]' --record='bad name' 2>&1)";
 check "a routine name with a space is refused (exit 2)" [ $rc -eq 2 ]
 out="$("$PHONE" replay nosuch 2>&1)"; rc=$?
 check "replay of a routine that does not exist: exit 2, says how to save one" bash -c '[ "$1" -eq 2 ] && grep -q -- "--record=nosuch" <<<"$2"' _ "$rc" "$out"
+
+# ---- the Android app, early preview (tests/phone_app_unit.py) ----
+wait "$app_pid"; rc=$?
+cat "$T/app.out"
+check "the Android app's own suite is green" [ $rc -eq 0 ]
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 (( fail == 0 ))

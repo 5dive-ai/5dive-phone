@@ -33,7 +33,8 @@ copy is then re-synced from this repo, never edited by hand.
 ## Rules the code keeps
 
 - Nothing is installed on the phone. It is driven with what Android ships (adb, uiautomator,
-  `input`).
+  `input`). The one exception is the Android app in `phone/app`, an early preview the owner
+  installs and switches on themselves.
 - A tap that pays, sends, posts or deletes is checked against the owner's policy before any step
   runs, and a step must never be relabelled to get past an ask.
 - A grant fits the exact steps the owner approved, on that phone, once.
