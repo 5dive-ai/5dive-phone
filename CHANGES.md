@@ -3,8 +3,16 @@
 One plugin, one repo, one changelog. The 0.1.0 entry was carried over from
 `5dive-ai/5dive-plugins/CHANGES.md`, where the plugin started (DIVE-9064, 5dive-plugins#359).
 
-## Unreleased
+## 0.5.0 — a sleeping phone wakes, or says it did not (DIVE-11581)
 
+- **The 5dive Phone app 0.3.0 asks for notifications during set-up.** Samsung ignores an app that turns the
+  screen on while its notifications are off. If they are off, the app says so and has a button. When the
+  first way to wake the screen is refused, the app tries a second one.
+- A screen that stays off, or a phone that stays locked, is an error (exit 69) with the words for the
+  owner. Before, `act` went on in the dark and looked done.
+- Android 14 and newer hides its own questions (may this app see your contacts?) from the app. The
+  snapshot now says Android is asking the owner, and a tap by position through such a question is refused.
+- The set-up screen names Samsung's extra "Installed apps" page, and opens it directly where it can.
 - `5dive phone app status --json` says when the phone was connected (`pairedAt`, unix seconds), so the
   screen can tell a second phone of the same model from the first one (DIVE-11596).
 
