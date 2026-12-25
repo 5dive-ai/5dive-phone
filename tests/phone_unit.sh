@@ -92,6 +92,13 @@ check "the Send button is a ref flagged send" grep -qE '^\[e[0-9]+\] button "Sen
 check "an unlabelled button reads its id: delete chat, flagged delete" grep -qE 'button "delete chat"  ⚠ delete' <<<"$snap"
 check "the text box shows its name and what is in it" grep -qE 'textbox "entry" = "Message"' <<<"$snap"
 check "a row borrowing \"send you notifications\" is NOT flagged" bash -c '! grep -E "notifications.*⚠" <<<"$1"' _ "$snap"
+
+# ---- a phone over adb that sleeps ----
+: > "$FAKE_ADB_LOG"
+out="$(FAKE_ADB_SLEEP=light "$PHONE" snapshot 2>&1)"; rc=$?
+check "asleep: it is woken, then read" bash -c '[ "$1" -eq 0 ] && grep -q "^app: com.example.chat" <<<"$2"' _ "$rc" "$out"
+out="$(FAKE_ADB_SLEEP=deep "$PHONE" act --steps='[{"op":"open","app":"com.example.chat"}]' 2>&1)"; rc=$?
+check "it will not wake: exit 69, says so, and nothing was opened" bash -c '[ "$1" -eq 69 ] && grep -q "would not turn on" <<<"$2" && ! grep -q "am start" "$3"' _ "$rc" "$out" "$FAKE_ADB_LOG"
 check "a Posts tab is not a post" bash -c '! grep -E "Posts.*⚠" <<<"$1"' _ "$snap"
 send_full="$(grep -oE '^\[e[0-9]+\] button "Send"' <<<"$snap" | grep -oE 'e[0-9]+')"
 snap_i="$("$PHONE" snapshot --interactive)"

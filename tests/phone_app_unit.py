@@ -40,6 +40,8 @@ UI = ('<hierarchy><node class="android.widget.FrameLayout" package="com.chat" bo
       '<node class="android.widget.EditText" text="" hint="Message" package="com.chat" bounds="[0,2000][800,2100]" clickable="true"/>'
       '<node class="android.widget.Button" text="Send" package="com.chat" bounds="[800,2000][1080,2100]" clickable="true"/>'
       '<node class="android.widget.Button" text="Pay now" package="com.chat" bounds="[0,100][1080,200]" clickable="true"/></node></hierarchy>')
+HIDDEN = '<hierarchy rotation="0" hidden="true"></hierarchy>'
+now = {}   # what the pretend phone is like: asleep, how it answers a wake, locked, asking
 done = []; run = True
 def fake(token):
     ans = {}
@@ -49,8 +51,13 @@ def fake(token):
         ans = {}
         if "op" not in cmd: continue
         done.append(cmd); ans = {"id": cmd["id"], "ok": True}
-        if cmd["op"] == "info": ans.update(w=1080, h=2340, app="com.chat", screen_on=True, locked=False, battery=80)
-        if cmd["op"] == "ui": ans["xml"] = UI
+        if cmd["op"] == "info": ans.update(w=1080, h=2340, app="com.chat", screen_on=not now.get("asleep"), locked=bool(now.get("locked")), battery=80)
+        if cmd["op"] == "ui": ans["xml"] = HIDDEN if now.get("asking") else UI
+        if cmd["op"] == "key" and cmd["key"] in ("wakeup", "224"):
+            if now.get("refuses"): ans = {"id": cmd["id"], "ok": False, "err": now["refuses"]}
+            else: now["asleep"] = False
+        if cmd["op"] == "key" and cmd["key"] == "menu" and now.get("swipe"): now["locked"] = False
+        if cmd["op"] == "tap" and now.get("dies"): now["asleep"] = True; ans = {"id": cmd["id"], "ok": False, "err": "the screen is off"}
         if cmd["op"] == "apps": ans["apps"] = ["com.chat"]
         if cmd["op"] == "shot": ans["png"] = "iVBORw0KGgo="
 
@@ -115,6 +122,30 @@ try:
     json.dump(dict.fromkeys(("pay", "publish", "send", "delete"), "ask"), open(home + "/policy.json", "w")); done.clear()
     rc, out, err = phone("act", '--steps=[{"op":"tap","ref":"button/Send"}]')
     ok("careful: sending stops too", rc == 73 and not [d for d in done if d["op"] == "tap"], (rc, err))
+
+    # ---- a phone that sleeps, stays asleep, is locked, or is asking its owner something ----
+    OPEN = '--steps=[{"op":"open","app":"com.chat"}]'
+    did = lambda *ops: [d["op"] for d in done if d["op"] in ops]
+    now.update(asleep=True); done.clear(); rc, out, err = phone("act", OPEN)
+    ok("asleep: it is woken, then the step runs", rc == 0 and did("key", "open") == ["key", "open"], (rc, did("key", "open"), err))
+    now.update(asleep=True, refuses="the screen did not turn on: notifications are off"); done.clear(); rc, out, err = phone("act", OPEN)
+    ok("it will not wake: an error with what the owner taps, and no step ran", rc == 69 and "Allow notifications" in err and not out and not did("open"), (rc, out, err))
+    now["refuses"] = "the screen did not turn on"; rc, out, err = phone("snapshot")
+    ok("nor is a dark screen read as an empty one", rc == 69 and "power button" in err and not out, (rc, out, err))
+    now.clear(); now.update(locked=True, swipe=True); rc, out, err = phone("act", OPEN)
+    ok("a swipe lock is opened", rc == 0, (rc, err))
+    now.clear(); now["locked"] = True; done.clear(); rc, out, err = phone("act", OPEN)
+    ok("a real lock is an error, and no step ran", rc == 69 and "locked" in err and not did("open"), (rc, out, err))
+    now.clear(); now["dies"] = True; rc, out, err = phone("act", '--steps=[{"op":"tap","ref":"textbox/Message"}]')
+    ok("a screen that goes off under a step is named", rc == 69 and "went off" in err, (rc, err))
+    now.clear(); phone("snapshot"); now["asking"] = True; rc, out, err = phone("snapshot")
+    ok("Android's own question: said, not called an empty screen", rc == 0 and "asking your owner" in out and "off or locked" not in out, out)
+    ok("and in --json", json.loads(phone("snapshot", "--json")[1]).get("hidden") is True)
+    done.clear(); got = [phone("act", "--steps=[%s]" % json.dumps(x)) for x in ({"op": "tap", "x": 500, "y": 1500}, {"op": "tap", "ref": "e2"}, {"op": "tap", "ref": "textbox/Message"})]
+    ok("and no tap goes through it, by point, number or name", [g[0] for g in got] == [69] * 3 and all("asking your owner" in g[2] for g in got) and not did("tap"), got)
+    done.clear(); rc, out, err = phone("act", '--steps=[{"op":"key","key":"back"}]')
+    ok("back still works, to leave it", rc == 0 and did("key") == ["key"], (rc, err))
+    now.clear()
 
     call("/v1/stopped", {"stopped": True}, tok); run = False; t.join(5)
     # the fake's last poll may have said "back": press Stop again, as the last word
