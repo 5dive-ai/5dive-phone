@@ -67,7 +67,7 @@ try:
     open(T + "/noaddr", "w").close(); rc, d = js("on")
     ok("no web address: says so, and leaves no service", rc == 69 and d["error"]["class"] == "no_address" and not os.path.exists(UNIT), (rc, d))
     os.unlink(T + "/noaddr"); rc, d = js("on")
-    ok("on", rc == 0 and d.get("data", {}).get("running") is True and d["data"]["paired"] is False, (rc, d))
+    ok("on", rc == 0 and d.get("data", {}).get("running") is True and d["data"]["paired"] is False and "pairedAt" not in d["data"], (rc, d))
     unit = open(UNIT).read(); PORT = int(re.search(r"--port=(\d+)", unit)[1])
     ok("the service runs from the plugin's stable link", "python3 " + LINK + "/lib/relay.py" in unit, unit)
     ok("it runs as its own user, shut in", all(x in unit for x in ("User=_5dive-phone", "ProtectSystem=strict", "ProtectHome=yes", "NoNewPrivileges=yes", "CapabilityBoundingSet=\n")))
@@ -100,6 +100,7 @@ try:
     ok("the phone learns the newest version", call("/v1/next", {"hello": True, "app": 2}, tok)[1] == {"latest": 3})
     d = js("status")[1]["data"]
     ok("status: connected, and its app has an update", d["paired"] and d["connected"] and d["update"] and d["model"] == "S21", d)
+    ok("status says when the phone was connected", abs(d["pairedAt"] - time.time()) < 60, d)
     call("/v1/next", {"hello": True, "app": 3}, tok)
     ok("updated: nothing to offer", js("status")[1]["data"]["update"] is False)
     ok("status never shows a key or a code", tok not in str(js("status")) and code not in str(js("status")))

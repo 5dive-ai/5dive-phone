@@ -557,7 +557,8 @@ _app_status() {
   if [[ "$(jq -r '.ok // false' <<<"${st:-null}" 2>/dev/null)" != true ]]; then
     _app_out '{"on":true,"running":false}' "Phone control is on, but the phone link is not running (journalctl -u $SYS_NAME)"; return
   fi
-  d="$(jq -c '{on:true, running:true, paired, connected, stopped, model, android, update:(.paired and .app < .latest)}' <<<"$st")"
+  d="$(jq -c '{on:true, running:true, paired, connected, stopped, model, android, update:(.paired and .app < .latest)}
+    + (if .paired and (.pairedAt // 0) > 0 then {pairedAt} else {} end)' <<<"$st")"
   _app_out "$d" "$(jq -r 'if .paired | not then "on, no phone connected yet"
     else "\(.model), Android \(.android): " + (if .stopped then "stopped by the owner" elif .connected then "connected" else "not answering" end)
       + (if .update then " · its app has an update" else "" end) end' <<<"$d")"
