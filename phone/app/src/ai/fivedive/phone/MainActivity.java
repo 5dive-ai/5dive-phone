@@ -19,7 +19,7 @@ import org.json.JSONObject;
 public final class MainActivity extends Activity {
     private static MainActivity now;
     private String askUrl, askCode, problem;
-    private boolean pairing;
+    private boolean pairing, known;
     static boolean sentToSwitch;
 
     static void refresh() { MainActivity a = now; if (a != null) a.runOnUiThread(a::draw); }
@@ -47,13 +47,16 @@ public final class MainActivity extends Activity {
         Uri u = i.getData();
         if (u == null || !u.isHierarchical() || !"fivedive-phone".equals(u.getScheme())) return;
         String url = u.getQueryParameter("u"), code = u.getQueryParameter("c");
-        problem = null; askUrl = askCode = null;
+        problem = null; askUrl = askCode = null; known = false;
         Uri s = Uri.parse(url == null ? "" : url);
-        String host = s.getHost() == null ? "" : s.getHost();
+        String host = s.getHost() == null ? "" : s.getHost(), path = s.getPath() == null ? "" : s.getPath();
         // The whole name, not its ending: getHost() decodes, so "evil.com%2F.5dive.com" would end right.
-        boolean ours = host.matches(getResources().getBoolean(R.bool.any_host) ? "[a-z0-9.-]+" : "([a-z0-9-]+\\.)+5dive\\.com");
-        if (!"https".equals(s.getScheme()) || s.getUserInfo() != null || !ours || code == null) { problem = getString(R.string.bad_host); return; }
-        askUrl = "https://" + host + (s.getPort() > 0 ? ":" + s.getPort() : "");
+        // Plain letters only: a look-alike name shows as the xn-- it really is.
+        if (!"https".equals(s.getScheme()) || s.getUserInfo() != null || !host.matches("([a-z0-9-]+\\.)+[a-z0-9-]+")
+                || !path.matches("(/[a-z0-9-]+)*") || code == null) { problem = getString(R.string.bad_link); return; }
+        // An owner may run their server on an address of their own: that one is asked about by name.
+        known = host.matches("([a-z0-9-]+\\.)+5dive\\.(com|app)");
+        askUrl = "https://" + host + (s.getPort() > 0 ? ":" + s.getPort() : "") + path;
         askCode = code;
     }
 
@@ -64,7 +67,7 @@ public final class MainActivity extends Activity {
             String token = null, bad = null;
             try {
                 token = Net.post(url + "/v1/pair", "", new JSONObject().put("code", code).put("model", Build.MODEL)
-                        .put("android", Build.VERSION.RELEASE), 10000, null).getString("token");
+                        .put("android", Build.VERSION.RELEASE).put("app", Store.mine(this)), 10000, null).getString("token");
             } catch (Net.Refused e) { bad = getString(e.code == 403 ? R.string.bad_code : R.string.no_net);
             } catch (Exception e) { bad = getString(R.string.no_net); }
             String t = token, p = bad;
@@ -123,7 +126,8 @@ public final class MainActivity extends Activity {
         if (problem != null) text(problem, 17, 0xFFFFB020, 24, false);
         if (pairing) screen(getString(R.string.wait_title), "");
         else if (askUrl != null) {
-            screen(getString(R.string.confirm_title), getString(R.string.confirm_body, Uri.parse(askUrl).getHost()));
+            String host = Uri.parse(askUrl).getHost();
+            screen(getString(known ? R.string.confirm_title : R.string.other_title), getString(known ? R.string.confirm_body : R.string.other_body, host));
             button(R.string.confirm_button, blue, this::connect);
         } else if (Store.token(this).isEmpty()) screen(getString(R.string.unpaired_title), getString(R.string.unpaired_body));
         else if (!live && sentToSwitch && Build.VERSION.SDK_INT >= 33) {
@@ -140,6 +144,9 @@ public final class MainActivity extends Activity {
             screen(getString(Link.online ? R.string.on_title : R.string.offline_title), getString(Link.online ? R.string.on_body : R.string.offline_body));
             button(R.string.stop_button, red, () -> { if (PhoneService.on != null) PhoneService.on.stop(); });
         }
+        // The new version is on the owner's own server; Android installs it over this one.
+        if (askUrl == null && !Store.token(this).isEmpty() && Store.latest(this) > Store.mine(this))
+            button(R.string.update_button, 0xFF2A3036, () -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Store.url(this) + "/app.apk"))));
         String log = Store.log(this);
         if (live && !log.isEmpty()) {
             text(getString(R.string.lately), 15, 0xFF9AA4B0, 6, true);

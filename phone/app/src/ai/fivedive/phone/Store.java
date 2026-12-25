@@ -16,6 +16,13 @@ final class Store {
     static void pair(Context c, String url, String token) {
         p(c).edit().putString("url", url).putString("token", token).putBoolean("stopped", false).commit();
     }
+    /** The app version on the owner's server, and this one's. */
+    static int latest(Context c) { return p(c).getInt("latest", 0); }
+    static void latest(Context c, int v) { if (v != latest(c)) p(c).edit().putInt("latest", v).apply(); }
+    static int mine(Context c) {
+        try { return (int) c.getPackageManager().getPackageInfo(c.getPackageName(), 0).getLongVersionCode(); }
+        catch (android.content.pm.PackageManager.NameNotFoundException e) { return 0; }
+    }
     static void forget(Context c) { p(c).edit().remove("url").remove("token").commit(); }
     static String log(Context c) { return p(c).getString("log", ""); }
     static synchronized void log(Context c, String line) {

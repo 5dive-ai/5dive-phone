@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""`adb`, for a phone that runs the 5dive Phone app (early preview).
+"""`adb`, for a phone that runs the 5dive Phone app.
 
 bin/phone drives a phone through a short list of adb calls. This answers exactly
 those calls through the app instead, so the owner's approval policy, the action
@@ -21,7 +21,7 @@ def ask(op, **kw):
     s = socket.socket(socket.AF_UNIX)
     s.settimeout(24)
     try:
-        s.connect(os.path.join(HOME, "app.sock"))
+        s.connect(os.environ.get("FIVEDIVE_PHONE_SOCK") or os.path.join(HOME, "app.sock"))
         s.sendall(json.dumps(dict(kw, op=op)).encode() + b"\n")
         res = json.loads(s.makefile("rb").readline() or b"{}")
     except (OSError, ValueError):
@@ -87,7 +87,7 @@ def main(a):
         a = a[2:]
     if a[:1] == ["get-state"]:
         r = ask("state")
-        print("device" if r.get("connected") else "stopped" if r.get("stopped") else r.get("err", "offline"))
+        print("device" if r.get("connected") else "stopped" if r.get("stopped") else r.get("err") or ("offline" if r.get("paired") else "unpaired"))
     elif a[:1] == ["shell"]:
         shell(shlex.split(" ".join(a[1:])))
     elif a[:2] == ["exec-out", "screencap"]:

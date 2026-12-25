@@ -1,4 +1,5 @@
 *.apk
+!phone/app/release/5dive-phone.apk
 *.idsig
 *.jks
 *.keystore

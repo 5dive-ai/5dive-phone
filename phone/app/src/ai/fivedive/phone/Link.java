@@ -24,10 +24,11 @@ final class Link extends Thread {
             if (token.isEmpty()) break;
             s.holdAwakeWhilePlugged();
             try {
-                if (!online) answer = new JSONObject().put("hello", true);
+                if (!online) answer = new JSONObject().put("hello", true).put("app", Store.mine(s));
                 JSONObject cmd = Net.post(url + "/v1/next", token, answer, 40000, c -> live = c);
                 answer = new JSONObject();
                 wait = 1;
+                if (cmd.has("latest")) Store.latest(s, cmd.optInt("latest"));
                 if (!online) { online = true; s.changed(); }
                 if (off || Store.stopped(s)) break;
                 if (cmd.has("op")) answer = s.hands.run(cmd);

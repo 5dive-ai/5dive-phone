@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Builds the 5dive Phone app with the Android SDK's own tools (no Gradle).
 #   build.sh <out.apk> <keystore> [test <ca.pem>]
-# KS_PASS is the keystore password. `test` adds your own test certificate and lets the
-# app pair with a server that is not *.5dive.com: never give that build to an owner.
+# KS_PASS is the keystore password. `test` also trusts your own test
+# certificate: never give that build to an owner.
 set -euo pipefail
 out="$(realpath -m "$1")"; ks="$(realpath "$2")"; kind="${3:-}"; ca="$(realpath -m "${4:-none}")"
 cd "$(dirname "$0")"
@@ -15,7 +15,7 @@ if [[ "$kind" == test ]]; then
   "$BT/aapt2" compile --dir "$w/test" -o "$w/test.zip"; extra=(-R "$w/test.zip" --auto-add-overlay)
 fi
 "$BT/aapt2" link -o "$w/a.apk" -I "$JAR" --manifest AndroidManifest.xml --java "$w/gen" --min-sdk-version 30 \
-  --target-sdk-version 35 --version-code 1 --version-name 0.1.0 "$w/res.zip" "${extra[@]}"
+  --target-sdk-version 35 --version-code 2 --version-name 0.2.0 "$w/res.zip" "${extra[@]}"
 javac -Xlint:-options -nowarn -source 11 -target 11 -classpath "$JAR" -d "$w/cls" $(find src "$w/gen" -name '*.java')
 "$BT/d8" --release --min-api 30 --lib "$JAR" --output "$w" $(find "$w/cls" -name '*.class')
 ( cd "$w" && zip -q a.apk classes.dex )

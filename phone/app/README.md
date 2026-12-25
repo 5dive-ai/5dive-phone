@@ -1,10 +1,8 @@
-# 5dive Phone, the Android app (early preview)
+# 5dive Phone, the Android app
 
-**Not released yet.** There is no download, and Google may block the install of an app that does not
-come from its store. Today's way to connect a phone is in the [main README](../../README.md).
-
-With this app the owner scans a code, installs one file and turns on one switch. No Tailscale, no
-developer mode, and the phone comes back by itself after a restart.
+The owner scans a code, installs one file and turns on one switch. No Tailscale, no developer mode,
+and the phone comes back by itself after a restart. The other way to connect a phone, with no app of
+ours on it, is in the [main README](../../README.md).
 
 ## What is here
 
@@ -28,20 +26,25 @@ keytool -genkeypair -keystore ~/my-phone.jks -storepass:env KS_PASS -alias phone
 bash phone/app/build.sh ~/5dive-phone.apk ~/my-phone.jks
 ```
 
-This build pairs only with a server on a `5dive.com` address. For your own test server, add
-`test <ca.pem>`: that build takes any address and trusts your certificate, so never give it to anyone.
+Your build is signed with your key, so Android will not install it over ours. `test <ca.pem>` also
+trusts your own test certificate: never give that build to anyone.
 
-## Try it
+`release/` holds the build every server hands out, and `release.json` names its version and hash. An
+app can only be updated by one signed with the same key.
 
-Nothing runs until you start it. Point an HTTPS address at the port, then:
+## Turn it on
 
 ```sh
-5dive phone app serve --port=<port> --url=https://<that address> --apk=<file>
-5dive phone app link          # a one-time link: open it on the phone
-5dive phone disconnect        # the phone's key stops working at once
+sudo 5dive phone app on       # a service of its own, behind the server's own HTTPS
+sudo 5dive phone app link     # a one-time link: open it on the phone
+5dive phone app status
+sudo 5dive phone app off      # the phone's key stops working at once
 ```
 
-The server half has its own test, with a pretend phone: `python3 tests/phone_app_unit.py`.
+Turn it off before you remove the plugin: removing the plugin does not take the service away.
+
+The server half has its own test, with a pretend phone: `python3 tests/phone_app_unit.py`,
+and so does the switch: `python3 tests/phone_control_unit.py`.
 
 ## What it keeps to
 
@@ -49,6 +52,7 @@ The server half has its own test, with a pretend phone: `python3 tests/phone_app
 - A setup link works once, for 30 minutes, and a new one ends the one before it. Opening a link only
   asks: the owner reads which server it is and taps Connect.
 - One phone at a time. Pairing another one ends the first.
+- Only the owner can connect a phone or drop it. Every AI employee on the server can use it.
 - Stop works at once and survives a restart. Only the owner can start it again: the AI employee cannot
   open or tap this app.
 - A command is handed to the phone once and never repeated.
