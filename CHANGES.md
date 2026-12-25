@@ -3,12 +3,19 @@
 One plugin, one repo, one changelog. The 0.1.0 entry was carried over from
 `5dive-ai/5dive-plugins/CHANGES.md`, where the plugin started (DIVE-9064, 5dive-plugins#359).
 
-## Unreleased
+## 0.4.0 — Phone control: the 5dive Phone app (DIVE-11581)
 
-- **Android app, early preview (source only, not released).** `phone/app` is an app that connects a
-  phone with one code and one switch, without Tailscale or developer mode; `phone/lib/relay.py` and
-  `appadb.py` are its server half. Nothing changes for a phone connected today's way: the app way runs
-  only after someone builds the app and starts `5dive phone app serve`. How: `phone/app/README.md`.
+- **Connect a phone with one code.** The owner turns Phone control on, scans a code, installs the
+  5dive Phone app and turns on one switch. No Tailscale, no developer mode, nothing to do after a
+  restart. A phone connected the older way keeps working as it did.
+- `sudo 5dive phone app on|off|link` and `5dive phone app status`. ON runs one small service for the
+  whole server, under a user of its own that can reach nothing else, at `/phone-link/` on the server's
+  own HTTPS address. No port is opened. Every AI employee on the server can use that phone; only the
+  owner can connect one or drop it. OFF ends the phone's key at once.
+- The app is in the plugin (`phone/app/release/`), always signed with the same key. When an update
+  brings a newer one, the app on the phone offers it.
+- A server on an address of its owner's own works too: the app names it and asks first.
+- The app and its setup page speak 13 languages.
 
 ## 0.3.0 — routines: shown once, repeated with no AI (DIVE-9347)
 

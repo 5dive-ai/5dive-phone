@@ -54,9 +54,9 @@ def fake(token):
         if cmd["op"] == "apps": ans["apps"] = ["com.chat"]
         if cmd["op"] == "shot": ans["png"] = "iVBORw0KGgo="
 
-# ---- off until someone sets it up: a server with today's way sees no change ----
-ok("--help does not offer the app", "app" not in re.findall(r"5dive phone (\w+)", phone("--help")[1]))
-rc, out, err = phone("app", "link"); ok("a link needs the relay running first", rc == 69 and "/c/" not in out, out + err)
+# ---- off until the owner turns it on: a server with today's way sees no change ----
+ok("--help says the owner turns it on", "app" in re.findall(r"5dive phone (\w+)", phone("--help")[1]))
+rc, out, err = phone("app", "link"); ok("no link while it is off", rc in (69, 73) and "/c/" not in out, out + err)
 open(home + "/bin/adb", "w").write('#!/bin/sh\necho "$*" >> %s/adb.log\ncase "$*" in *get-state*) echo device;; esac\n' % home); os.chmod(home + "/bin/adb", 0o755)
 os.makedirs(home + "/today", mode=0o700); open(home + "/today/device", "w").write("192.0.2.7:5555\n")
 phone("status", FIVEDIVE_PHONE_HOME=home + "/today"); did = open(home + "/adb.log").read()

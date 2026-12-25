@@ -66,7 +66,7 @@ public final class PhoneService extends AccessibilityService {
     void stop() {
         Store.stopped(this, true);
         end();
-        log("You pressed Stop");
+        log(getString(R.string.log_stop));
         String url = Store.url(this), token = Store.token(this);
         new Thread(() -> {
             try { Net.post(url + "/v1/stopped", token, new JSONObject().put("stopped", true), 8000, null); } catch (Exception e) { /* it sees the line drop */ }

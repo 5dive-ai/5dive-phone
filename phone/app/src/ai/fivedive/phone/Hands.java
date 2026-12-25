@@ -46,12 +46,12 @@ final class Hands {
             switch (op) {
                 case "info": info(r); break;
                 case "apps": r.put("apps", new JSONArray(apps())); break;
-                case "ui": settle(); r.put("xml", Screen.xml(root())); s.log("Looked at " + name(pkg())); break;
-                case "shot": r.put("png", shot()); s.log("Took a picture of " + name(pkg())); break;
+                case "ui": settle(); r.put("xml", Screen.xml(root())); s.log(s.getString(R.string.log_saw, name(pkg()))); break;
+                case "shot": r.put("png", shot()); s.log(s.getString(R.string.log_shot, name(pkg()))); break;
                 case "open": open(cmd); break;
-                case "tap": swipe(cmd.getInt("x"), cmd.getInt("y"), cmd.getInt("x"), cmd.getInt("y"), 60); s.log("Tapped in " + name(pkg())); break;
-                case "swipe": swipe(cmd.getInt("x1"), cmd.getInt("y1"), cmd.getInt("x2"), cmd.getInt("y2"), Math.max(50, Math.min(5000, cmd.optInt("ms", 300)))); s.log("Swiped in " + name(pkg())); break;
-                case "type": type(cmd.getString("text")); s.log("Typed in " + name(pkg())); break;
+                case "tap": swipe(cmd.getInt("x"), cmd.getInt("y"), cmd.getInt("x"), cmd.getInt("y"), 60); s.log(s.getString(R.string.log_tapped, name(pkg()))); break;
+                case "swipe": swipe(cmd.getInt("x1"), cmd.getInt("y1"), cmd.getInt("x2"), cmd.getInt("y2"), Math.max(50, Math.min(5000, cmd.optInt("ms", 300)))); s.log(s.getString(R.string.log_swiped, name(pkg()))); break;
+                case "type": type(cmd.getString("text")); s.log(s.getString(R.string.log_typed, name(pkg()))); break;
                 case "erase": erase(cmd.getInt("n")); break;
                 case "key": key(cmd.getString("key")); break;
                 default: throw new No("unknown step " + op);
@@ -86,7 +86,7 @@ final class Hands {
     String pkg() { AccessibilityNodeInfo n = root(); return n == null || n.getPackageName() == null ? "" : n.getPackageName().toString(); }
     private String name(String pkg) {
         try { return s.getPackageManager().getApplicationLabel(s.getPackageManager().getApplicationInfo(pkg, 0)).toString(); }
-        catch (Exception e) { return pkg.isEmpty() ? "the screen" : pkg; }
+        catch (Exception e) { return pkg.isEmpty() ? s.getString(R.string.the_screen) : pkg; }
     }
 
     /** Wait until the screen has been still for a moment, at most two seconds. */
@@ -123,7 +123,7 @@ final class Hands {
             if ("fivedive-phone".equalsIgnoreCase(i.getScheme()) || "intent".equalsIgnoreCase(i.getScheme())) throw new No("not a link to open");
         }
         s.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        s.log("Opened " + (app.isEmpty() ? "a link" : name(app)));
+        s.log(app.isEmpty() ? s.getString(R.string.log_link) : s.getString(R.string.log_opened, name(app)));
     }
 
     private void swipe(int x1, int y1, int x2, int y2, int ms) throws Exception {

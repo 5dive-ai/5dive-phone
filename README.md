@@ -106,17 +106,15 @@ handles websites. The phone is for apps.
 - **Some apps refuse to run** with developer mode on, banking apps most of all. Some ban
   automated taps: check an app's terms before you hand it over.
 
-## Android app, early preview
+## The 5dive Phone app
 
-We are building an app that replaces the steps above. The owner scans a code, installs it and turns
-on one switch: no Tailscale, no developer mode, and it comes back by itself after a restart. A sign
-on the screen shows when your AI employee is using the phone, with a Stop button on it.
+An Android app that replaces the steps above. The owner scans a code, installs it and turns on one
+switch: no Tailscale, no developer mode, and it comes back by itself after a restart. A sign on the
+screen shows when your AI employee is using the phone, with a Stop button on it.
 
-**It is not released yet.** You can build it from source and try it, but Google may block the install,
-because the app does not come from its store. Until it is released, connect your phone with the steps
-above.
+It is off until the owner turns it on for their server. The steps above keep working beside it.
 
-How to build and try it: [`phone/app/README.md`](phone/app/README.md).
+How it works, and how to build it: [`phone/app/README.md`](phone/app/README.md).
 
 ## More
 
