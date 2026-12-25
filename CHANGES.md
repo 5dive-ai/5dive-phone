@@ -3,6 +3,11 @@
 One plugin, one repo, one changelog. The 0.1.0 entry was carried over from
 `5dive-ai/5dive-plugins/CHANGES.md`, where the plugin started (DIVE-9064, 5dive-plugins#359).
 
+## Unreleased
+
+- `5dive phone app status --json` says when the phone was connected (`pairedAt`, unix seconds), so the
+  screen can tell a second phone of the same model from the first one (DIVE-11596).
+
 ## 0.4.0 — Phone control: the 5dive Phone app (DIVE-11581)
 
 - **Connect a phone with one code.** The owner turns Phone control on, scans a code, installs the
