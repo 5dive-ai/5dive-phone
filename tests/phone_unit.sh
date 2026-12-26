@@ -21,6 +21,7 @@ check() { local name="$1"; shift; if "$@"; then ok "$name"; else bad "$name"; fi
 # The Android app's server half has its own suite, run beside this one and counted at the end.
 python3 "$ROOT/tests/phone_app_unit.py" > "$T/app.out" 2>&1 & app_pid=$!
 python3 "$ROOT/tests/phone_control_unit.py" > "$T/control.out" 2>&1 & control_pid=$!
+python3 "$ROOT/tests/owner_unit.py" > "$T/owner.out" 2>&1 & owner_pid=$!
 
 export FIVEDIVE_PHONE_ADB="$FIX/fake-adb" FAKE_ADB_UI="$FIX/chat.xml" FAKE_ADB_LOG="$T/input.log" FAKE_ADB_CALLS="$T/calls.log"
 export FIVEDIVE_PHONE_HOME="$T/home" FIVEDIVE_PHONE_APPROVAL_DIR="$T/approvals" FIVEDIVE_PHONE_APPROVAL_POLICY="$T/policy.json"
@@ -353,6 +354,9 @@ check "the Android app's own suite is green" [ $rc -eq 0 ]
 wait "$control_pid"; rc=$?
 cat "$T/control.out"
 check "the Phone control suite is green" [ $rc -eq 0 ]
+wait "$owner_pid"; rc=$?
+cat "$T/owner.out"
+check "what is the owner's alone stays theirs (tests/owner_unit.py)" [ $rc -eq 0 ]
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 (( fail == 0 ))
