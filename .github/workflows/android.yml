@@ -14,6 +14,9 @@ jobs:
   rig:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # avdmanager and the emulator otherwise look for the virtual phone in two different folders here.
+      ANDROID_AVD_HOME: ${{ github.workspace }}/../avd
     steps:
       - uses: actions/checkout@v4
       - name: Android tools and an emulator
@@ -23,18 +26,32 @@ jobs:
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           B="$ANDROID_HOME/cmdline-tools/latest/bin"
           (yes || :) | "$B/sdkmanager" emulator platform-tools "build-tools;35.0.0" "platforms;android-35" "system-images;android-34;google_apis;x86_64" > /dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$B/avdmanager" create avd -n rig -k "system-images;android-34;google_apis;x86_64" -d pixel_6
       - name: Start it
         run: |
           nohup "$ANDROID_HOME/emulator/emulator" -avd rig -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
-          timeout 400 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          pid=$!
+          say() { tail -n 12 emulator.log | sed 's/^/::error title=emulator::/'; }
+          for i in $(seq 1 130); do
+            kill -0 "$pid" 2>/dev/null || { echo "::error::the emulator stopped"; say; exit 1; }
+            [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+            sleep 3
+          done
+          [ "$i" -lt 130 ] || { echo "::error::Android did not finish starting"; say; exit 1; }
           adb shell settings put system screen_off_timeout 1800000
           adb shell input keyevent 82
           # Chrome's welcome pages are not what is tested.
           adb shell am set-debug-app --persistent com.android.chrome
           adb shell "echo '_ --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line"
       - name: What is the owner's alone, on the phone
-        run: RIG_OUT="$PWD/shots" python3 tests/rig/rig.py
+        run: |
+          rc=0; RIG_OUT="$PWD/shots" python3 -u tests/rig/rig.py > rig.log 2>&1 || rc=$?
+          cat rig.log
+          # The reasons, where anyone who can see the pull request can read them.
+          grep -E '^FAIL|Error|^no .* on the phone' rig.log | cut -c1-900 | head -9 | sed 's/^/::error title=rig::/'
+          grep -E '^android |address bar gave|arms, ' rig.log | cut -c1-400 | sed 's/^/::notice title=rig::/'
+          exit "$rc"
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -42,3 +59,4 @@ jobs:
           path: |
             shots
             emulator.log
+            rig.log
