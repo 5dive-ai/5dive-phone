@@ -22,6 +22,10 @@ Still open: an ask's button in other words ("Done", or an option of a question),
 bot; a chat app that is not on the list (`app/res/raw/owner.txt`); a browser that shows no address and a
 page whose title does not name us; over adb, a notification that pops up over another app; and a server
 that talks to the phone with adb itself, past this plugin.
+A picture taken while a browser's own dialog lies over our page can show the page behind it.
+
+Stricter than it needs to be: while a 5dive notification is showing, the whole notification shade is
+refused, other apps' notifications too. Home closes it, and the apps work as usual.
 
 ## 0.5.0 — a sleeping phone wakes, or says it did not (DIVE-11581)
 

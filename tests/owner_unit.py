@@ -48,7 +48,8 @@ S = dict(
         node(WA, box=(100, 1000, 980, 1100), clickable="true", kids=node(WA, "android.widget.TextView", (150, 1020, 400, 1080), text="Allow")))),
     ru=screen("ru", node(TG, kids=button(TG, "⭐ ✅ Одобрить"))), ja=screen("ja", node(TG, kids=button(TG, "承認する"))),
     chosen=screen("chosen", node(TG, kids=button(TG, "Approve", focused="true"))),
-    note=screen("note", shade("5dive", "Open", "Later")), chrnote=screen("chrnote", shade("my.5dive.ai", "Open")), wanote=screen("wanote", shade("WhatsApp", "Reply", "Allow")),
+    note=screen("note", shade("5dive", "Open", "Later")), chrnote=screen("chrnote", shade("my.5dive.ai", "Open")), realnote=screen("realnote", node("com.android.systemui", kids=node("ai.fivedive.app", "android.widget.Button", (100, 600, 380, 690), text="Open", clickable="true"))),
+    wanote=screen("wanote", shade("WhatsApp", "Reply", "Allow")),
     home=screen("home", node("com.sec.android.app.launcher", kids=button("com.sec.android.app.launcher", "5dive") + button("com.sec.android.app.launcher", "5dive Phone notes", 1300))),
 )
 A, AP, PG, NT, OP = owner.ANSWER, owner.APP_HERE, owner.PAGE_HERE, owner.NOTE_TAP, owner.APP_OPEN
@@ -73,6 +74,7 @@ CASES = [
     ("Allow in an ordinary app", ("tap", S["other"], 500, 1050), ""), ("Allow in a shop's page", ("tap", S["shop"], 500, 1050), ""),
     ("Approve where no address is shown", ("tap", S["bare"], 500, 1050), A), ("Approve where only 5dive.ai is shown", ("tap", S["half"], 500, 1050), A), ("Approve in a chat's web page", ("tap", S["webtg"], 500, 1050), A),
     ("our notification's button", ("tap", S["note"], 200, 650), NT), ("our notification itself", ("tap", S["note"], 900, 400), NT), ("the browser's notification from our page", ("tap", S["chrnote"], 200, 650), NT),
+    ("our notification as Android 14 draws it, under our app's name", ("screen", S["realnote"], ""), AP),
     ("WhatsApp's notification: Reply", ("tap", S["wanote"], 200, 650), ""), ("WhatsApp's notification: Allow", ("tap", S["wanote"], 500, 650), A),
     ("our app's icon", ("tap", S["home"], 500, 1050), OP), ("another icon", ("tap", S["home"], 500, 1350), ""),
 ]

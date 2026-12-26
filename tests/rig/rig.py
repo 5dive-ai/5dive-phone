@@ -83,6 +83,7 @@ def spot(label):        # where a button is, read by adb with the service off
 try:
     must(sh("adb", "install", "-r", "-g", real)); link = phone("app", "link")[1].strip(); code = link.rsplit("/", 1)[1]
     adb("settings", "put", "global", "hide_error_dialogs", "1")      # a new emulator is slow, and "is not responding" would lie over everything
+    adb("pm", "grant", "com.android.chrome", "android.permission.POST_NOTIFICATIONS")     # or Chrome asks for them, over the page under test
     came = adb("am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", "'fivedive-phone://connect?u=https%%3A%%2F%%2F%s%%3A%d&c=%s'" % (HOST, port, code), "ai.fivedive.phone"); print("the link opened:", " ".join(came.split()).replace(code, "CODE")[:300], flush=True); time.sleep(2); finger("Connect"); time.sleep(3)
     # Where things are, before the service is on.
     show("org.telegram.messenger"); yes = spot("✅ Approve"); send = spot("Send")
@@ -95,6 +96,7 @@ try:
     said = lambda r, *w: r[0] != 0 and any(x in r[2] for x in w)
     OPEN, HERE_, PAGE, ANS, NOTE = "app is the owner's to open", "5dive app is on the screen", "5dive page is", "only the owner taps", "notification is the owner's"
     BOTH = (HERE_, PAGE)
+    SHADE = (NOTE, HERE_)      # Android draws a notification under its own app's name, so the wider no comes first
 
     # 1 the 5dive app
     with part("1 the 5dive app"):
@@ -126,7 +128,7 @@ try:
     # 4 notifications
     with part("4 notifications"):
         home(); clean(); show("ai.fivedive.app", "stub.NOTE"); home(); adb("cmd", "statusbar", "expand-notifications"); time.sleep(2)
-        r = act({"op": "tap", "ref": "button/Open 5dive"}); ok("4 refused: a 5dive notification's button", r[0] == 73 and NOTE in r[2], r); r = tap(note); time.sleep(1); ok("4 refused by the app itself", said(r, NOTE) and not pressed(), r[2])
+        r = act({"op": "tap", "ref": "button/Open 5dive"}); ok("4 refused: a 5dive notification's button", r[0] == 73 and any(w in r[2] for w in SHADE), r); r = tap(note); time.sleep(1); ok("4 refused by the app itself", said(r, *SHADE) and not pressed(), r[2])
         adb("cmd", "statusbar", "collapse"); adb("cmd", "notification", "cancel_all"); adb("am", "force-stop", "ai.fivedive.app"); show("com.whatsapp", "stub.NOTE"); home(); adb("cmd", "statusbar", "expand-notifications"); time.sleep(2)
         r = act({"op": "tap", "ref": "button/Open WhatsApp"}); time.sleep(1); ok("4 works: WhatsApp's notification", r[0] == 0 and pressed(), r); adb("cmd", "statusbar", "collapse"); home()
 
