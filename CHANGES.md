@@ -3,6 +3,26 @@
 One plugin, one repo, one changelog. The 0.1.0 entry was carried over from
 `5dive-ai/5dive-plugins/CHANGES.md`, where the plugin started (DIVE-9064, 5dive-plugins#359).
 
+## 0.6.0 — what is the owner's alone (DIVE-11757)
+
+An AI employee using a phone where the owner is signed in to 5dive could open it and approve its own
+request. Now it cannot, under any policy (yolo included) and with any `--approved`. The server checks
+before each step, and the 5dive Phone app 0.4.0 checks again by itself.
+
+- **The 5dive app**: not opened (by step, link, icon or notification), read, pictured, typed in or tapped.
+- **Our signed-in pages** in a browser on the phone, partner addresses included. Our public pages still open.
+  Where a browser shows no address, `snapshot` says what is not covered.
+- **Approve, Decline and Allow** (and the same words in other languages) in Telegram, WhatsApp and other
+  chat apps, in their web pages, and on a notification. Send still works as before.
+- **A 5dive notification**, its buttons included.
+- A routine recorded before this stops at such a step (exit 65). A refused step is exit 73.
+- A phone with an older app is told "Get the update". Until then only the server's check holds there.
+
+Still open: an ask's button in other words ("Done", or an option of a question), and an answer typed to a
+bot; a chat app that is not on the list (`app/res/raw/owner.txt`); a browser that shows no address and a
+page whose title does not name us; over adb, a notification that pops up over another app; and a server
+that talks to the phone with adb itself, past this plugin.
+
 ## 0.5.0 — a sleeping phone wakes, or says it did not (DIVE-11581)
 
 - **The 5dive Phone app 0.3.0 asks for notifications during set-up.** Samsung ignores an app that turns the

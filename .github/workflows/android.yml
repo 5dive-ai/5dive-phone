@@ -1,0 +1,44 @@
+name: phone app on Android
+
+# The app's own refusals (DIVE-11757), on a real Android with real Chrome. The
+# harness in phone-tests.yml checks the rule with no phone; this checks that Android
+# hands the app what the rule reads.
+on:
+  pull_request:
+    paths: ["phone/app/**", "phone/bin/**", "phone/lib/**", "tests/rig/**", ".github/workflows/android.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  rig:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Android tools and an emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          B="$ANDROID_HOME/cmdline-tools/latest/bin"
+          (yes || :) | "$B/sdkmanager" emulator platform-tools "build-tools;35.0.0" "platforms;android-35" "system-images;android-34;google_apis;x86_64" > /dev/null
+          echo no | "$B/avdmanager" create avd -n rig -k "system-images;android-34;google_apis;x86_64" -d pixel_6
+      - name: Start it
+        run: |
+          nohup "$ANDROID_HOME/emulator/emulator" -avd rig -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
+          timeout 400 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          adb shell settings put system screen_off_timeout 1800000
+          adb shell input keyevent 82
+          # Chrome's welcome pages are not what is tested.
+          adb shell am set-debug-app --persistent com.android.chrome
+          adb shell "echo '_ --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line"
+      - name: What is the owner's alone, on the phone
+        run: RIG_OUT="$PWD/shots" python3 tests/rig/rig.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: |
+            shots
+            emulator.log

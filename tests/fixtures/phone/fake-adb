@@ -29,6 +29,8 @@ case "$1" in
         if [[ "${FAKE_ADB_SLEEP:-}" == deep ]] || { [[ "${FAKE_ADB_SLEEP:-}" == light ]] && ! grep -q KEYCODE_WAKEUP "$FAKE_ADB_LOG" 2>/dev/null; }
         then echo "  mWakefulness=Asleep"; else echo "  mWakefulness=Awake"; fi ;;
       "dumpsys window"*) echo "  mCurrentFocus=Window{4f2a u0 ${FAKE_ADB_APP:-com.example.chat}/com.example.chat.Main}" ;;
+      "dumpsys activity"*) # $FAKE_ADB_TASK is the app the task in front belongs to
+        [[ -n "${FAKE_ADB_TASK:-}" ]] && printf '  * Task{4f2 #12 type=standard A=10123:%s U=0 visible=true}\n  topResumedActivity=ActivityRecord{9a1 u0 com.android.chrome/.CustomTabActivity t12}\n' "$FAKE_ADB_TASK" ;;
       "dumpsys battery"*) echo "  level: 87" ;;
       "wm size"*) echo "Physical size: 1080x2340" ;;
       "getprop ro.product.model"*) echo "Pixel Test" ;;
