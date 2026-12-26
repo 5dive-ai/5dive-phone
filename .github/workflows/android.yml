@@ -50,7 +50,7 @@ jobs:
           cat rig.log
           # The reasons, where anyone who can see the pull request can read them.
           grep -E '^FAIL|Error|^no .* on the phone' rig.log | cut -c1-900 | head -9 | sed 's/^/::error title=rig::/'
-          grep -E '^android |address bar gave|arms, ' rig.log | cut -c1-400 | sed 's/^/::notice title=rig::/'
+          grep -E '^android |^the link opened|address bar gave|arms, ' rig.log | cut -c1-400 | sed 's/^/::notice title=rig::/'
           exit "$rc"
       - if: always()
         uses: actions/upload-artifact@v4
